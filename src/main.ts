@@ -55,6 +55,7 @@ type Option = [string, () => void];
 let dismiss: () => void = () => {};
 function show(title: string, body: string, options: Option[], cancel: () => void = close) {
   input.clear();
+  panel.classList.remove('field-guide');
   dismiss = cancel;
   el('heading').textContent = title;
   el('story').textContent = body;
@@ -123,7 +124,7 @@ function guide() {
     'Tools  ·  ' + (tools.join(', ') || 'Sword only'),
     'Bells  ·  ' + (bells.join(', ') || 'None yet'),
   ];
-  show('Field guide', notes.join('\n\n'), [
+  show('Field guide', '', [
     ['Back to the vale', close],
     ['How to play', help],
     [
@@ -146,7 +147,15 @@ function guide() {
   map.height = 124;
   map.setAttribute('aria-label', 'Room map for ' + locationName(game));
   drawMap(map, game);
-  el('story').prepend(map);
+  const summary = document.createElement('div');
+  summary.className = 'guide-notes';
+  for (const note of notes) {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = note;
+    summary.append(paragraph);
+  }
+  panel.classList.add('field-guide');
+  el('story').replaceChildren(map, summary);
 }
 
 function help() {
