@@ -581,3 +581,12 @@ h2 {
     max-width: 14px;
   }
 }
+#story canvas {
+  display: block;
+  width: min(100%, 255px);
+  margin: 4px auto 14px;
+}
+#toast.below {
+  top: auto;
+  bottom: 5%;
+}

@@ -2,10 +2,12 @@ import { STEP_HZ } from './game/constants.ts';
 import { Game, type GameEvent } from './game/game.ts';
 import { parseSave, serializeSave } from './game/state.ts';
 import { BELL_NAMES, INTRO, TOOL_TEXT } from './game/text.ts';
+import { drawMap } from './ui/journal.ts';
+import { getRoom } from './game/data/world.ts';
 import { Sound } from './ui/audio.ts';
 import { controls } from './ui/controls.ts';
 import { draw } from './ui/scene.ts';
-import { hud, locationName, quest } from './ui/hud.ts';
+import { hud, locationName, objective } from './ui/hud.ts';
 
 const slot = 'bellwarden.save.v1';
 const el = (id: string) => document.getElementById(id)!;
@@ -16,7 +18,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const sound = new Sound();
 let shake = 0,
   toastFrames = 0;
-let game = load();
+const previous = load();
+let game = new Game(previous);
 const input = controls(panel, (key) => {
   if (key === 'Escape' || key === 'KeyP') pause();
   if (key === 'KeyM') guide();
@@ -26,11 +29,10 @@ const input = controls(panel, (key) => {
 function load() {
   try {
     const save = parseSave(localStorage.getItem(slot));
-    if (save) return new Game(save);
+    if (save && getRoom(save.place.area, save.place.rx, save.place.ry)) return save;
   } catch {
     el('saved').textContent = 'Save unavailable';
   }
-  return new Game();
 }
 
 function save() {
@@ -116,8 +118,8 @@ function guide() {
     .map(([, v]) => v.title);
   const bells = BELL_NAMES.filter((_, i) => s.bells[i]);
   const notes = [
-    quest(game),
-    'In the map below the room, gold marks your position. Mint marks a dungeon entrance and red marks a guardian.',
+    locationName(game) + ' · ' + objective(game),
+    'Gold marks your room, mint a dungeon entrance and red a guardian.',
     'Tools  ·  ' + (tools.join(', ') || 'Sword only'),
     'Bells  ·  ' + (bells.join(', ') || 'None yet'),
   ];
@@ -139,6 +141,12 @@ function guide() {
     ],
     ['Pause menu', pause],
   ]);
+  const map = document.createElement('canvas');
+  map.width = 176;
+  map.height = 124;
+  map.setAttribute('aria-label', 'Room map for ' + locationName(game));
+  drawMap(map, game);
+  el('story').prepend(map);
 }
 
 function help() {
@@ -185,10 +193,26 @@ function restart() {
   ]);
 }
 
+// Keep the game silent until a user gesture allows audio playback.
+function restoreAudio(event: Event) {
+  window.removeEventListener('keydown', restoreAudio, true);
+  window.removeEventListener('pointerdown', restoreAudio, true);
+  const speaker = event.target instanceof Element && event.target.closest('#sound');
+  if (speaker || (event instanceof KeyboardEvent && event.code === 'KeyV')) return;
+  try {
+    if (localStorage.getItem('bellwarden.sound') === 'on') toggleAudio();
+  } catch { /* Storage can be blocked without preventing play. */ }
+}
+window.addEventListener('keydown', restoreAudio, true);
+window.addEventListener('pointerdown', restoreAudio, true);
+
 function toggleAudio() {
   try {
     sound.toggle();
     el('sound').setAttribute('aria-pressed', String(sound.enabled));
+    try {
+      localStorage.setItem('bellwarden.sound', sound.enabled ? 'on' : 'off');
+    } catch { /* The preference only lasts for this session. */ }
   } catch {
     notify('Sound unavailable in this browser.');
   }
@@ -218,10 +242,13 @@ function events() {
         notify(e.title + ' · ' + e.text);
         break;
       case 'banner':
-        if (e.text) notify(e.text);
+        if (e.text && !game.boss) notify(e.text);
         break;
       case 'shake':
         if (!reduced.matches) shake = e.frames;
+        break;
+      case 'buzz':
+        if (!reduced.matches && sound.enabled) navigator.vibrate?.(e.ms);
         break;
       case 'gameover': {
         const revive = () => {
@@ -258,6 +285,7 @@ function events() {
 function refresh() {
   draw(c, game, shake);
   hud(game);
+  if (toastFrames > 0) el('toast').classList.toggle('below', game.hero.y < 88);
 }
 
 let last = performance.now(),
@@ -282,6 +310,9 @@ function animate(now: number) {
   requestAnimationFrame(animate);
 }
 
+window.addEventListener('blur', () => {
+  if (!panel.open) pause();
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !panel.open) pause();
 });
@@ -289,4 +320,13 @@ window.addEventListener('pagehide', save);
 
 events();
 refresh();
+// Restoring into a dangerous room should never cost a life before the
+// player has a chance to see the screen and reach the controls.
+if (previous) {
+  show('Welcome back', locationName(game) + '\n' + stats(), [
+    ['Continue', close],
+    ['Field guide', guide],
+    ['New adventure', restart],
+  ]);
+}
 requestAnimationFrame(animate);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../src/game/game.ts';
-import { newSave } from '../src/game/state.ts';
+import { newSave, parseSave, serializeSave } from '../src/game/state.ts';
 import { TILE } from '../src/game/constants.ts';
 import { clearEnemies, gameAt, heroTile, press, putHero, run } from './helpers.ts';
 
@@ -248,7 +248,7 @@ test('with all three bells, ringing the belfry ends the story', () => {
 test('a bell left in a guardian room survives a reload without duplicating its wick', () => {
   const g = gameAt({ area: 'd2', rx: 1, ry: 0, x: 7.5, y: 9 });
   g.bossBeaten();
-  const reload = new Game(g.save);
+  const reload = new Game(parseSave(serializeSave(g.save))!);
   assert.equal(reload.boss, null);
   assert.equal(reload.pickups.length, 2);
   const wick = reload.pickups.find((p) => p.kind === 'wick')!;
@@ -256,7 +256,7 @@ test('a bell left in a guardian room survives a reload without duplicating its w
   reload.hero.y = wick.y;
   run(reload, {}, 60);
   assert.equal(reload.save.maxHp, 8);
-  const back = new Game(reload.save);
+  const back = new Game(parseSave(serializeSave(reload.save))!);
   assert.deepEqual(back.pickups.map((p) => p.kind), ['bell']);
   back.hero.x = back.pickups[0].x;
   back.hero.y = back.pickups[0].y;
@@ -272,4 +272,22 @@ test('clearing a room while standing on a hidden chest leaves Wren free to move'
   run(g, {}, 2);
   assert.equal(g.room.tile(7, 5), 'c');
   assert.ok(g.heroFits(g.hero.x, g.hero.y));
+});
+
+test('unlocking a door saves the key and the door together before leaving', () => {
+  const g = gameAt({ area: 'd1', rx: 1, ry: 2, x: 13, y: 5 }, (s) => (s.keys.d1 = 1));
+  clearEnemies(g);
+  g.drain();
+  for (let i = 0; i < 40 && g.save.keys.d1 > 0; i++) run(g, { mx: 1 }, 1);
+  assert.equal(g.mode, 'play');
+  assert.ok(g.drain().some((e) => e.type === 'save'));
+  const back = new Game(parseSave(serializeSave(g.save))!);
+  assert.equal(back.keys, 0);
+  assert.equal(back.room.tile(15, 5), 'K');
+});
+
+test('the inscription at the Old Ruins can be read from outside the wall', () => {
+  const g = gameAt({ area: 'overworld', rx: 3, ry: 1, x: 2, y: 1, dir: 'down' });
+  run(g, { attack: true }, 1);
+  assert.ok(g.drain().some((e) => e.type === 'dialog' && e.pages[0].includes('voice of a bell')));
 });

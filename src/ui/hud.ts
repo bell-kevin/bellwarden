@@ -14,7 +14,7 @@ export function locationName(g: Game) {
   return g.areaId === 'overworld' ? names[r.ry][r.rx] : r.area.name;
 }
 
-export function quest(g: Game) {
+function quest(g: Game) {
   if (g.save.finished) return 'The bells ring again. Explore the vale at your leisure.';
   if (!g.save.bells[0]) return 'Find the Rootbell. Go east, then south to the great tree.';
   if (!g.save.bells[1]) return 'Burn the thicket north of East Road to reach the cistern.';
@@ -22,7 +22,7 @@ export function quest(g: Game) {
   return 'Face the tower in Hearthwick and use Action to ring the bells.';
 }
 
-function objective(g: Game) {
+export function objective(g: Game) {
   const r = g.room;
   if (g.boss) {
     if (g.boss.dying) return 'The guardian falls.';
