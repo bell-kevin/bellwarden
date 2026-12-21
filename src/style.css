@@ -125,7 +125,9 @@ svg {
   stroke-width: 2;
 }
 #sound[aria-pressed='false'] .on,
-#sound[aria-pressed='true'] .off {
+#sound[aria-pressed='true'] .off,
+#fullscreen[aria-pressed='false'] .on,
+#fullscreen[aria-pressed='true'] .off {
   display: none;
 }
 #sound[aria-pressed='true'] {
@@ -452,14 +454,20 @@ h2 {
   }
 }
 /* Landscape phones leave both thumbs beside the playfield. */
+/* --app-h is the height actually visible, kept up to date by ui/fullscreen.ts;
+   some phone browsers report 100dvh taller than that, which cut off the
+   bottom of the map and the controls. */
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 520px) {
   body {
     padding-block: 4px;
+    min-height: var(--app-h, 100dvh);
+    height: var(--app-h, 100dvh);
+    overflow: hidden;
   }
   main {
     width: min(
       calc(100vw - 288px - env(safe-area-inset-right) - env(safe-area-inset-left)),
-      calc((100dvh - 106px) * 1.4545)
+      calc((var(--app-h, 100dvh) - 112px) * 1.4545)
     );
   }
   #keyboard,
@@ -472,7 +480,10 @@ h2 {
     top: max(9px, env(safe-area-inset-top));
     left: max(8px, env(safe-area-inset-left));
   }
+  /* Two by two, so the four buttons stay clear of the map on narrow phones. */
   nav {
+    display: grid;
+    grid-template-columns: repeat(2, 39px);
     gap: 4px;
   }
   nav button {
@@ -487,7 +498,8 @@ h2 {
   #pad,
   #buttons {
     position: fixed;
-    bottom: 12%;
+    /* Measured from the top of the visible area, not the bottom of the layout. */
+    top: calc(var(--app-h, 100dvh) * 0.88 - var(--size));
   }
   #pad {
     left: max(6px, env(safe-area-inset-left));
@@ -632,4 +644,12 @@ h2 {
 #toast.below {
   top: auto;
   bottom: 5%;
+}
+
+/* Upright phones have no room for a fourth button beside the title; full
+   screen matters most sideways, where it appears on its own. */
+@media (orientation: portrait) and (max-width: 430px) {
+  #fullscreen {
+    display: none;
+  }
 }
