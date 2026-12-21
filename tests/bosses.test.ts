@@ -108,3 +108,22 @@ test('the Stone Colossus must be stunned by the bell before the sword bites', ()
   assert.ok(guard < 6000, 'fight finished');
   collectRewards(g, 2);
 });
+
+test('a wick left behind after taking a bell can still be collected once', () => {
+  const room = { area: 'd3', rx: 1, ry: 0, x: 7.5, y: 9, dir: 'up' } as const;
+  const g = gameAt(room);
+  g.bossBeaten();
+  const bell = g.pickups.find((p) => p.kind === 'bell')!;
+  g.hero.x = bell.x;
+  g.hero.y = bell.y;
+  run(g, {}, 120);
+  g.enterPlace(room);
+  assert.deepEqual(g.pickups.map((p) => p.kind), ['wick']);
+  g.hero.x = g.pickups[0].x;
+  g.hero.y = g.pickups[0].y;
+  run(g, {}, 60);
+  g.enterPlace(room);
+  assert.ok(g.save.bells[2]);
+  assert.equal(g.save.maxHp, 8);
+  assert.equal(g.pickups.length, 0);
+});

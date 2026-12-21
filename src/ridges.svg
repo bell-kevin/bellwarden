@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <path id="pine" d="M0 0l-19 52h9l-20 38h12l-28 52h37v32H9v-32h37L18 90h12L10 52h9z"/>
+    <g id="grove">
+      <use xlink:href="#pine" transform="translate(0 30) scale(.83)"/>
+      <use xlink:href="#pine" transform="translate(42 57) scale(.65)"/>
+      <use xlink:href="#pine" x="102"/>
+      <use xlink:href="#pine" transform="translate(155 17) scale(.9)"/>
+      <use xlink:href="#pine" transform="translate(192 50) scale(.7)"/>
+    </g>
+    <g id="wood">
+      <use xlink:href="#grove"/><use xlink:href="#grove" x="230" y="50"/>
+      <use xlink:href="#grove" x="460" y="110"/><use xlink:href="#grove" x="690" y="110"/>
+    </g>
+    <pattern id="stars" width="302" height="232" patternUnits="userSpaceOnUse">
+      <path fill="#fff5c6" d="M28 29h2v2h-2zM96 110h1v1h-1zM217 103h2v2h-2zM151 180h2v2h-2zM58 205h2v2h-2zM245 36h1v1h-1zM110 54h1v1h-1zM257 204h1v1h-1zM38 139h2v5h-2zM36 141h6v1h-6z"/>
+    </pattern>
+  </defs>
+  <path fill="url(#stars)" opacity=".5" d="M0 0h1440v800H0z"/>
+  <path fill="#284954" d="M0 360l140 144 96-51 226 134 402-150 252 58 179-136 53 50 92-92v490H0z"/>
+  <path fill="#1a3944" d="M0 434l227 109 89-47 218 147 339 92 217-140 180-121 22 24 148-128v430H0z"/>
+  <g fill="#122b36"><use xlink:href="#wood" y="476"/><use xlink:href="#wood" transform="translate(1440 466) scale(-1 1)"/>
+    <path d="M0 578l693 173 747-179v228H0z"/></g>
+  <g fill="#0b1c28"><use xlink:href="#wood" transform="translate(-66 511) scale(1.5)"/><use xlink:href="#wood" transform="translate(1480 524) scale(-1.5 1.5)"/>
+    <path d="M0 712l720 80 720-95v103H0z"/></g>
+</svg>
