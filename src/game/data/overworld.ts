@@ -176,7 +176,7 @@ const rooms: Record<string, RoomDef> = {
     tiles: [
       'TTTTTTTTT...TTTT',
       'T..,.....:.....T',
-      'T.#######:..b..T',
+      'T.s######:..b..T',
       'T.#..c..#:.....T',
       '..#.....#:....,T',
       '..###g###:.....T',

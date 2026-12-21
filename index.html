@@ -3,10 +3,119 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Bellwarden</title>
+    <meta name="theme-color" content="#111b29" />
+    <meta
+      name="description"
+      content="Explore Hearthwick as Wren, an apprentice on a quest to return three lost bells. A free pixel-art adventure for keyboard and touch."
+    />
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="icon" href="./bell.svg" />
+    <title>Bellwarden · The bells of Hearthwick</title>
   </head>
   <body>
-    <p id="app">Bellwarden is on its way.</p>
-    <script type="module" src="/src/main.ts"></script>
+    <main>
+      <header>
+        <h1><img src="./bell.svg" alt="" />Bellwarden</h1>
+        <nav aria-label="Adventure">
+          <button id="guide" aria-label="Open field guide and map" title="Field guide (M)">
+            <svg viewBox="0 0 24 24"><path d="M12 6q-6-4-10-2v14q5-2 10 2 5-4 10-2V4q-5-2-10 2v14" /></svg>
+          </button>
+          <button id="sound" aria-pressed="false" aria-label="Sound" title="Sound (V)">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l6-5v16l-6-5H3z" />
+              <path class="off" d="m17 10 5 5m0-5-5 5" />
+              <path class="on" d="M17 9q3 3 0 6m3-9q5 6 0 12" />
+            </svg>
+          </button>
+          <button id="pause" aria-label="Pause game" title="Pause (Esc)">
+            <svg viewBox="0 0 24 24"><path d="M7 5v14m10-14v14" stroke-width="4" /></svg>
+          </button>
+        </nav>
+      </header>
+      <section id="screen" aria-label="The Vale of Hearthwick">
+        <div id="status">
+          <span id="hp" role="img"></span>
+          <span id="keys" hidden>
+            <svg viewBox="0 0 24 24">
+              <circle cx="7" cy="8" r="5" />
+              <path d="m11 12 9 9m-3-3 3-3m-6 0 3-3" />
+            </svg>
+            <b id="keyCount"></b>
+          </span>
+          <span title="Glimmers">
+            <svg viewBox="0 0 24 24" class="gem">
+              <path d="m12 2 9 10-9 10-9-10z" fill="#349998" />
+              <path d="m12 2-2 10 2 10 4-10z" fill="#dcfff7" />
+            </svg>
+            <b id="money"></b>
+          </span>
+          <span id="bells" title="Bells returned"> <img src="./bell.svg" alt="Bells" /><b id="bellCount"></b> </span>
+        </div>
+        <div id="stage">
+          <canvas
+            id="game"
+            width="256"
+            height="176"
+            aria-label="Bellwarden adventure. Walk with arrows or WASD. Press Space to swing your sword or interact, M for the field guide."
+          ></canvas>
+          <div id="toast" role="status" hidden></div>
+        </div>
+        <div id="location">
+          <canvas id="chart" width="41" height="29" aria-hidden="true"></canvas>
+          <div>
+            <strong id="name"></strong>
+            <div id="objective"></div>
+            <progress id="boss" value="0" max="10" aria-label="Guardian health" hidden></progress>
+          </div>
+        </div>
+      </section>
+      <div id="keyboard">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>Space</kbd> Sword / talk</span>
+        <span><kbd>X</kbd> <span id="keyboardTool">Item</span></span>
+        <span><kbd>C</kbd> Swap</span>
+        <span><kbd>Esc</kbd> Pause</span>
+      </div>
+      <div id="touch">
+        <div id="pad" role="group" aria-label="Drag or press to move">
+          <button aria-label="Move up" data-dir="up">
+            <svg viewBox="0 0 24 24" style="transform: rotate(0deg)"><path d="M12 6 19 16H5z" fill="currentColor" /></svg>
+          </button>
+          <button aria-label="Move right" data-dir="right">
+            <svg viewBox="0 0 24 24" style="transform: rotate(90deg)">
+              <path d="M12 6 19 16H5z" fill="currentColor" />
+            </svg>
+          </button>
+          <button aria-label="Move down" data-dir="down">
+            <svg viewBox="0 0 24 24" style="transform: rotate(180deg)">
+              <path d="M12 6 19 16H5z" fill="currentColor" />
+            </svg>
+          </button>
+          <button aria-label="Move left" data-dir="left">
+            <svg viewBox="0 0 24 24" style="transform: rotate(270deg)">
+              <path d="M12 6 19 16H5z" fill="currentColor" />
+            </svg>
+          </button>
+          <span id="thumb"></span>
+        </div>
+        <div id="buttons">
+          <button id="swap" title="Swap item">Swap</button>
+          <button id="item">Item</button>
+          <button id="attack" aria-label="Sword or interact">
+            <svg viewBox="0 0 24 24"><path d="m8 13 11-11h3v3L11 16M4 11l9 9M8 16l-6 6M2 19l3 3" /></svg>
+            <span>Action</span>
+          </button>
+        </div>
+      </div>
+      <footer>
+        <span id="saved" role="status">Autosave</span><a href="https://github.com/bell-kevin/bellwarden">Source code</a>
+      </footer>
+    </main>
+    <dialog id="panel" aria-labelledby="heading">
+      <h2 id="heading"></h2>
+      <div id="story"></div>
+      <div id="choices"></div>
+    </dialog>
+    <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

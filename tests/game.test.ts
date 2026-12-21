@@ -244,3 +244,32 @@ test('with all three bells, ringing the belfry ends the story', () => {
   g.resumeAfterEnding();
   assert.equal(g.mode, 'play');
 });
+
+test('a bell left in a guardian room survives a reload without duplicating its wick', () => {
+  const g = gameAt({ area: 'd2', rx: 1, ry: 0, x: 7.5, y: 9 });
+  g.bossBeaten();
+  const reload = new Game(g.save);
+  assert.equal(reload.boss, null);
+  assert.equal(reload.pickups.length, 2);
+  const wick = reload.pickups.find((p) => p.kind === 'wick')!;
+  reload.hero.x = wick.x;
+  reload.hero.y = wick.y;
+  run(reload, {}, 60);
+  assert.equal(reload.save.maxHp, 8);
+  const back = new Game(reload.save);
+  assert.deepEqual(back.pickups.map((p) => p.kind), ['bell']);
+  back.hero.x = back.pickups[0].x;
+  back.hero.y = back.pickups[0].y;
+  run(back, {}, 2);
+  assert.equal(back.save.bells[1], true);
+  assert.equal(new Game(back.save).pickups.length, 0);
+});
+
+test('clearing a room while standing on a hidden chest leaves Wren free to move', () => {
+  const g = gameAt({ area: 'd1', rx: 2, ry: 3, x: 2, y: 5 });
+  clearEnemies(g);
+  putHero(g, 7, 5);
+  run(g, {}, 2);
+  assert.equal(g.room.tile(7, 5), 'c');
+  assert.ok(g.heroFits(g.hero.x, g.hero.y));
+});

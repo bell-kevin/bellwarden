@@ -219,6 +219,7 @@ export class Game {
     this.enemies = [];
     this.shots = [];
     this.pickups = [];
+    this.pendingBurns = [];
     this.fx = [];
     this.boss = null;
     const skipEnemies = def.solve === 'clear' && this.room.solved;
@@ -229,8 +230,9 @@ export class Game {
     const starts = plateSolved ? this.room.plates : this.room.blockStarts;
     this.blocks = starts.map(([tx, ty]) => ({ tx, ty, px: tx * TILE, py: ty * TILE, slide: 0, dx: 0, dy: 0 }));
     this.npcs = (def.npcs ?? []).map((n) => ({ id: n.id, x: n.x * TILE + 8, y: n.y * TILE + 8, dir: 'down' as Dir, t: 0 }));
-    if (def.boss && !this.save.flags[this.room.bossFlag]) {
-      this.boss = spawnBoss(def.boss);
+    if (def.boss) {
+      if (this.save.flags[this.room.bossFlag]) this.placeRewards();
+      else this.boss = spawnBoss(def.boss);
     }
   }
 
@@ -518,6 +520,7 @@ export class Game {
         this.save.keys[d]--;
         this.save.flags[door.flag] = true;
         this.room.refresh();
+        this.emit({ type: 'save' });
         this.sfx('unlock');
         h.push = 0;
       } else if (h.push === 5) this.sfx('nope');
@@ -1188,7 +1191,9 @@ export class Game {
           this.sfx('heart');
           break;
         case 'wick':
+          this.save.flags[`wick:${this.areaId}`] = true;
           this.giveTreasure({ kind: 'wick' });
+          this.emit({ type: 'save' });
           break;
         case 'bell': {
           this.save.bells[p.index] = true;
@@ -1231,6 +1236,11 @@ export class Game {
     for (const c of def.chests ?? []) {
       if (c.hidden && !this.save.flags[room.chestFlag(c)]) {
         room.setBase(c.x, c.y, 'c');
+        // Never trap Wren inside the chest when the last enemy falls.
+        if (!this.heroFits(this.hero.x, this.hero.y)) {
+          this.hero.x = this.entry.x;
+          this.hero.y = this.entry.y;
+        }
         for (let i = 0; i < 8; i++) this.addFx('glint', c.x * TILE + 8, c.y * TILE + 8, this.rng.range(-1, 1), this.rng.range(-1, 1), 24);
       }
     }
@@ -1264,12 +1274,17 @@ export class Game {
     room.sealed = false;
     room.placeHomeward();
     room.refresh();
-    const index = { d1: 0, d2: 1, d3: 2 }[this.dungeon ?? 'd1'];
-    this.dropPickup('bell', VIEW_W / 2 - 12, VIEW_H / 2 + 8, index);
-    this.dropPickup('wick', VIEW_W / 2 + 12, VIEW_H / 2 + 8);
+    this.placeRewards();
     this.boss = null;
     this.setMusic(this.areaMusic());
     this.emit({ type: 'save' });
+  }
+
+  /** Saving after a fight must not strand a bell if Wren leaves before taking it. */
+  private placeRewards(): void {
+    const index = { d1: 0, d2: 1, d3: 2 }[this.dungeon!];
+    if (!this.save.bells[index]) this.dropPickup('bell', VIEW_W / 2 - 12, VIEW_H / 2 + 8, index);
+    if (!this.save.flags[`wick:${this.areaId}`]) this.dropPickup('wick', VIEW_W / 2 + 12, VIEW_H / 2 + 8);
   }
 
   /** Puzzle helper for the boss rooms and tests: is (x, y) inside any wall? */
