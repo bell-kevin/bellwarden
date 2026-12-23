@@ -6,6 +6,7 @@ import { drawMap } from './ui/journal.ts';
 import { getRoom } from './game/data/world.ts';
 import { Sound } from './ui/audio.ts';
 import { controls } from './ui/controls.ts';
+import { setupFullscreen } from './ui/fullscreen.ts';
 import { draw } from './ui/scene.ts';
 import { hud, locationName, objective } from './ui/hud.ts';
 
@@ -326,6 +327,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && !panel.open) pause();
 });
 window.addEventListener('pagehide', save);
+setupFullscreen(el('fullscreen') as HTMLButtonElement);
 
 events();
 refresh();
