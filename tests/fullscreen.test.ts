@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { makeController } from '../src/ui/fullscreen.ts';
 
 /** A pretend browser: full screen is granted unless `refuse` is set. */
-function fakeBrowser() {
+function fakeBrowser(phone = true) {
   const b = {
-    sideways: false,
+    phone,
     full: false,
     refuse: false,
     asks: 0,
     env: {
-      sideways: () => b.sideways,
+      phone: () => b.phone,
       isFull: () => b.full,
       enter: async () => {
         b.asks++;
@@ -28,23 +28,40 @@ function fakeBrowser() {
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-test('turning sideways goes full screen, and turning upright leaves it', async () => {
+test('the first tap on a phone goes full screen, upright or sideways, and turning keeps it', async () => {
   const b = fakeBrowser();
   const c = makeController(b.env);
-  b.sideways = true;
-  c.onTurn();
+  c.onTouch();
   await settle();
   assert.equal(b.full, true);
-  b.sideways = false;
+  c.onTurn();
   c.onTurn();
   await settle();
-  assert.equal(b.full, false);
+  assert.equal(b.full, true, 'still full screen after turning both ways');
+  assert.equal(b.asks, 1);
 });
 
-test('if the rotation is refused, the next lifted finger asks again', async () => {
+test('continuing or starting an adventure goes full screen', async () => {
   const b = fakeBrowser();
   const c = makeController(b.env);
-  b.sideways = true;
+  c.onStart();
+  await settle();
+  assert.equal(b.full, true);
+});
+
+test('computers and tablets never go full screen by themselves', async () => {
+  const b = fakeBrowser(false);
+  const c = makeController(b.env);
+  c.onTouch();
+  c.onStart();
+  c.onTurn();
+  await settle();
+  assert.equal(b.asks, 0);
+});
+
+test('if the browser refuses, the next tap asks again', async () => {
+  const b = fakeBrowser();
+  const c = makeController(b.env);
   b.refuse = true;
   c.onTurn();
   await settle();
@@ -55,44 +72,34 @@ test('if the rotation is refused, the next lifted finger asks again', async () =
   assert.equal(b.full, true);
 });
 
-test('touches while upright never ask', async () => {
+test('a player who swipes out of full screen is left alone until they start again', async () => {
   const b = fakeBrowser();
   const c = makeController(b.env);
   c.onTouch();
   await settle();
-  assert.equal(b.asks, 0);
-});
-
-test('a player who leaves full screen sideways is left alone until they turn upright and back', async () => {
-  const b = fakeBrowser();
-  const c = makeController(b.env);
-  b.sideways = true;
+  b.full = false; // the back swipe
+  c.onChange();
+  c.onTouch();
   c.onTurn();
   await settle();
-  // The player leaves with the back gesture.
-  b.full = false;
+  assert.equal(b.full, false);
+  c.onStart();
+  await settle();
+  assert.equal(b.full, true);
+});
+
+test('the button leaves full screen and taps don\u2019t bring it back; pressing it again does', async () => {
+  const b = fakeBrowser();
+  const c = makeController(b.env);
+  c.onTouch();
+  await settle();
+  c.toggle();
+  await settle();
   c.onChange();
   c.onTouch();
   await settle();
   assert.equal(b.full, false);
-  b.sideways = false;
-  c.onTurn();
-  b.sideways = true;
-  c.onTurn();
-  await settle();
-  assert.equal(b.full, true);
-});
-
-test('full screen chosen with the button stays when the phone turns upright', async () => {
-  const b = fakeBrowser();
-  const c = makeController(b.env);
   c.toggle();
-  await settle();
-  assert.equal(b.full, true);
-  b.sideways = true;
-  c.onTurn();
-  b.sideways = false;
-  c.onTurn();
   await settle();
   assert.equal(b.full, true);
 });
@@ -100,10 +107,9 @@ test('full screen chosen with the button stays when the phone turns upright', as
 test('two events at once ask only once', async () => {
   const b = fakeBrowser();
   const c = makeController(b.env);
-  b.sideways = true;
-  c.onTurn();
   c.onTurn();
   c.onTouch();
+  c.onStart();
   await settle();
   assert.equal(b.asks, 1);
 });
