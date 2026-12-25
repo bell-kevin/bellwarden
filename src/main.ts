@@ -7,7 +7,8 @@ import { getRoom } from './game/data/world.ts';
 import { Sound } from './ui/audio.ts';
 import { controls } from './ui/controls.ts';
 import { setupFullscreen } from './ui/fullscreen.ts';
-import { draw } from './ui/scene.ts';
+import { cameraTop, draw } from './ui/scene.ts';
+import { noteLocation, viewHeight, watchView } from './ui/view.ts';
 import { hud, locationName, objective } from './ui/hud.ts';
 
 const slot = 'bellwarden.save.v1';
@@ -293,9 +294,11 @@ function events() {
 }
 
 function refresh() {
-  draw(c, game, shake);
+  draw(c, game, shake, viewHeight());
   hud(game);
-  if (toastFrames > 0) el('toast').classList.toggle('below', game.hero.y < 88);
+  noteLocation(el('name').textContent + '|' + el('objective').textContent, !!game.boss, performance.now());
+  // Keep messages on the half of the view away from the hero.
+  if (toastFrames > 0) el('toast').classList.toggle('below', game.hero.y - cameraTop() < viewHeight() / 2);
 }
 
 let last = performance.now(),
@@ -328,6 +331,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', save);
 setupFullscreen(el('fullscreen') as HTMLButtonElement);
+watchView(canvas, () => refresh());
 
 events();
 refresh();

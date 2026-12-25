@@ -371,24 +371,75 @@ function actors(c: Pen, g: Game) {
   }
 }
 
-export function draw(c: Pen, g: Game, shake: number) {
+// The camera. On a phone held sideways the canvas is as wide as an area but
+// shorter, so it shows a band of the area that follows the hero up and down,
+// stopping at the area's top and bottom. Everywhere else the band is the whole
+// area and the camera never moves.
+let cam = 0;
+let camRoom: unknown = null;
+let camScroll: unknown = null;
+let camFrom = 0;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Where the top of the view should be, in area pixels. */
+function aim(g: Game, viewH: number): number {
+  const max = VIEW_H - viewH;
+  if (max <= 0) return 0;
+  const heroY = g.hero.y - 4;
+  let focus = heroY;
+  // In a guardian's room, look toward the guardian too, so its attacks come
+  // into view early, but never so far that the hero nears the edge.
+  const b = g.boss;
+  if (b && b.dying === 0) {
+    const by = b.kind === 'serpent' && !serpentVisible(b) ? b.ty : b.y;
+    focus = (heroY + by) / 2;
+  }
+  const margin = Math.min(30, viewH / 3);
+  const top = clamp(focus - viewH / 2, heroY - (viewH - margin), heroY - margin);
+  return clamp(top, 0, max);
+}
+
+/** How far down the area the view starts, for laying things over the map. */
+export function cameraTop() {
+  return cam;
+}
+
+export function draw(c: Pen, g: Game, shake: number, viewH: number = VIEW_H) {
   c.save();
   c.fillStyle = ink;
-  c.fillRect(0, 0, VIEW_W, VIEW_H);
+  c.fillRect(0, 0, VIEW_W, viewH);
   if (shake > 0) c.translate(shake % 2 ? 1 : -1, (shake % 3) - 1);
   const s = g.scroll;
   if (s) {
+    if (camScroll !== s) {
+      camScroll = s;
+      camFrom = viewH < VIEW_H ? cam : 0;
+    }
     const v = DIR_VEC[s.dir],
       progress = s.t / s.frames;
+    const camTo = aim(g, viewH);
     const dx = v.x * VIEW_W,
       dy = v.y * VIEW_H,
-      ox = Math.round(dx * progress),
-      oy = Math.round(dy * progress);
-    c.drawImage(terrain(s.from), -ox, -oy);
-    c.drawImage(terrain(g.room), dx - ox, dy - oy);
+      ox = Math.round(dx * progress);
+    // The view slides from the old camera spot to the new one, so a trip up
+    // or down only covers the stretch between them.
+    const top = Math.round(camFrom + (dy + camTo - camFrom) * progress);
+    c.drawImage(terrain(s.from), -ox, -top);
+    c.drawImage(terrain(g.room), dx - ox, dy - top);
+    c.translate(0, -Math.round(camFrom + (camTo - camFrom) * progress));
     c.translate(Math.round((s.fromX - g.hero.x) * (1 - progress)), Math.round((s.fromY - g.hero.y) * (1 - progress)));
     person(c, g);
+    cam = camTo;
+    camRoom = g.room;
   } else {
+    const target = aim(g, viewH);
+    if (camRoom !== g.room) {
+      camRoom = g.room;
+      cam = target;
+    } else cam += (target - cam) * 0.2;
+    if (Math.abs(target - cam) < 0.3) cam = target;
+    c.translate(0, -Math.round(cam));
     c.drawImage(terrain(g.room), 0, 0);
     actors(c, g);
     if (g.fade) {

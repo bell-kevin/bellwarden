@@ -653,3 +653,142 @@ h2 {
     display: none;
   }
 }
+
+/* Phones held sideways: the map runs edge to edge (body.edge is set by
+   ui/view.ts) and the status, the area's name and the controls float over
+   it. The map runs under the camera cutout; the controls stay clear of it. */
+body.edge {
+  padding: 0;
+  height: var(--app-h, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+  display: block;
+  background: var(--ink);
+}
+body.edge main {
+  width: 100vw;
+  height: var(--app-h, 100dvh);
+}
+body.edge #screen {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+body.edge #stage {
+  position: absolute;
+  inset: 0;
+}
+body.edge #game {
+  width: 100vw;
+  height: var(--app-h, 100dvh);
+}
+body.edge header {
+  z-index: 3;
+}
+body.edge nav button {
+  background: #1c3341c4;
+}
+body.edge #status {
+  position: fixed;
+  z-index: 2;
+  top: max(6px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  padding: 4px 10px;
+  gap: 12px;
+  font-size: 14px;
+  background: #101c2ac4;
+  border: 1px solid #af875399;
+  border-radius: 12px;
+  pointer-events: none;
+}
+body.edge #hp {
+  flex: none;
+  margin-right: 0;
+}
+body.edge #hp svg {
+  width: 16px;
+}
+body.edge #status img {
+  width: 18px;
+}
+body.edge #location {
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--size, 132px) - 48px);
+  min-height: 0;
+  margin: 0;
+  padding: 6px 14px 7px;
+  gap: 0;
+  background: #101c2ad9;
+  border: 1px solid #af875399;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+body.edge #location.shown,
+body.edge.fight #location {
+  opacity: 1;
+}
+body.edge.fight #location:not(.shown) #objective {
+  display: none;
+}
+body.edge #chart {
+  display: none;
+}
+body.edge #name {
+  font-size: 15px;
+}
+body.edge #objective {
+  font-size: 12px;
+  line-height: 1.3;
+  margin: 1px 0 0;
+}
+body.edge #touch {
+  pointer-events: none;
+}
+body.edge #pad,
+body.edge #buttons {
+  z-index: 3;
+  pointer-events: auto;
+}
+/* See-through, so the map shows behind the thumbs. */
+body.edge #pad {
+  background: radial-gradient(#203a4980 52%, #111e2b66 53%);
+  border-color: #3f555eaa;
+}
+body.edge #pad button,
+body.edge #swap,
+body.edge #item {
+  background: #1c3341b3;
+}
+body.edge #item:enabled,
+body.edge #swap:enabled {
+  background: #24525bc4;
+}
+body.edge #thumb {
+  background: #47616bb3;
+}
+/* With large text, "Action" didn't fit its button sideways: show the sword alone. */
+body.edge #attack span {
+  display: none;
+}
+body.edge #attack svg {
+  width: 32px;
+  height: 32px;
+}
+body.edge #toast {
+  top: 18%;
+}
+body.edge #toast.below {
+  top: auto;
+  bottom: 22%;
+}
