@@ -6,7 +6,7 @@ import { drawMap } from './ui/journal.ts';
 import { getRoom } from './game/data/world.ts';
 import { Sound } from './ui/audio.ts';
 import { controls } from './ui/controls.ts';
-import { setupFullscreen } from './ui/fullscreen.ts';
+import { fullscreenStart, setupFullscreen } from './ui/fullscreen.ts';
 import { cameraTop, draw } from './ui/scene.ts';
 import { noteLocation, viewHeight, watchView } from './ui/view.ts';
 import { hud, locationName, objective } from './ui/hud.ts';
@@ -193,6 +193,7 @@ function restart() {
     [
       'Start new adventure',
       () => {
+        fullscreenStart();
         close();
         game = new Game();
         shake = toastFrames = 0;
@@ -339,7 +340,13 @@ refresh();
 // player has a chance to see the screen and reach the controls.
 if (previous) {
   show('Welcome back', locationName(game) + '\n' + stats(), [
-    ['Continue', close],
+    [
+      'Continue',
+      () => {
+        fullscreenStart();
+        close();
+      },
+    ],
     ['Field guide', guide],
     ['New adventure', restart],
   ]);
